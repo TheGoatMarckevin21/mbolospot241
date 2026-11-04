@@ -1,9 +1,9 @@
-/// Représente un établissement (Restaurant, Hôtel, Bar, Salle de sport, Aire de jeu) au Gabon.
+
 class Structure {
   final String id;
   final String nom;
   final String categorie;
-  final String quartier; // Ex: Glass, Louis, Sablière, Charbonnages, Angondjé
+  final String quartier;
   final double prixMoyen;
   final String description;
   final String photoPrincipale;

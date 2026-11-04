@@ -3,6 +3,8 @@ import 'package:crypto/crypto.dart';
 
 import '../models/structure.dart';
 import '../models/utilisateur.dart';
+import '../models/commentaire.dart';
+import '../models/media_menu.dart';
 import '../services/xmlforge_service.dart';
 
 /// Contrôleur principal de l'application MboloSpot241 (Architecture MVC).
@@ -170,13 +172,42 @@ class MboloSpotController {
     await _dbService.query(sql);
   }
 
-  /// Règle métier stricte : UPDATE et DELETE requièrent TOUJOURS un WHERE.
-  /// Exemple d'implémentation respectant cette règle.
+
+  Future<List<Commentaire>> getCommentaires(String structureId) async {
+    final sql = "SELECT * FROM Commentaire WHERE structureId = '${nettoyerSql(structureId)}' ORDER BY id DESC";
+    try {
+      final reponse = await _dbService.query(sql);
+      if (reponse != null && reponse['result'] != null && reponse['result']['rows'] != null) {
+        final rows = reponse['result']['rows'] as List;
+        return rows.map((json) => Commentaire.fromJson(json as Map<String, dynamic>)).toList();
+      }
+    } catch (e) {
+      print("❌ Erreur SQL getCommentaires: $e");
+    }
+    return [];
+  }
+
+  /// 6. Récupère la liste des menus/chambres/médias d'une structure donnée.
+  Future<List<MediaMenu>> getMediaMenus(String structureId) async {
+    final sql = "SELECT * FROM MediaMenu WHERE structureId = '${nettoyerSql(structureId)}'";
+    try {
+      final reponse = await _dbService.query(sql);
+      if (reponse != null && reponse['result'] != null && reponse['result']['rows'] != null) {
+        final rows = reponse['result']['rows'] as List;
+        return rows.map((json) => MediaMenu.fromJson(json as Map<String, dynamic>)).toList();
+      }
+    } catch (e) {
+      print("❌ Erreur SQL getMediaMenus: $e");
+    }
+    return [];
+  }
+
+
   Future<void> supprimerStructure(String id) async {
     if (utilisateurConnecte?.role != 'SUPER_ADMIN') {
       throw Exception("Accès refusé.");
     }
-    // Présence obligatoire du WHERE
+
     final sql = "DELETE FROM structures WHERE id = '${nettoyerSql(id)}';";
     await _dbService.query(sql);
   }
