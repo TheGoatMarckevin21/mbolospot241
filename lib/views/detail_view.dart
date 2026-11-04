@@ -234,7 +234,9 @@ class _DetailViewState extends State<DetailView> {
 
     return Scaffold(
       backgroundColor: bgColor,
-      body: CustomScrollView(
+      body: Scrollbar(
+        radius: const Radius.circular(10),
+        child: CustomScrollView(
         slivers: [
           // Header immersif avec image
           SliverAppBar(

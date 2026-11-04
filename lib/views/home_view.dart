@@ -402,12 +402,15 @@ class _HomeViewState extends State<HomeView> {
           );
         }
 
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          itemCount: structures.length,
-          itemBuilder: (context, index) {
-            return _buildStructureCard(structures[index]);
-          },
+        return Scrollbar(
+          radius: const Radius.circular(10),
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            itemCount: structures.length,
+            itemBuilder: (context, index) {
+              return _buildStructureCard(structures[index]);
+            },
+          ),
         );
       },
     );
