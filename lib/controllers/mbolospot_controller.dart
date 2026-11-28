@@ -22,7 +22,7 @@ class MboloSpotController {
   // --------------------------------------------------------
 
   /// Protège contre les injections SQL sur XMLForge.
-  /// Double les apostrophes pour échapper les chaînes de caractères.
+
   String nettoyerSql(String input) {
     return input.replaceAll("'", "''");
   }
@@ -34,9 +34,6 @@ class MboloSpotController {
     return digest.toString();
   }
 
-  // --------------------------------------------------------
-  // MÉTHODES MÉTIER
-  // --------------------------------------------------------
 
   /// 1. Cherche des structures selon plusieurs critères (Quartier, Catégorie, Budget).
   Future<List<Structure>> chercherStructures({
@@ -171,6 +168,8 @@ class MboloSpotController {
 
     await _dbService.query(sql);
   }
+
+
 
 
   Future<List<Commentaire>> getCommentaires(String structureId) async {

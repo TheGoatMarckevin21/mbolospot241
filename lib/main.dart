@@ -13,7 +13,7 @@ void main() async {
   
   try {
 
-    await dbService.connect('10.0.2.2', 'marckevin@example.com', 'DiEBqh4bGqEP0lVrzqazuA');
+    await dbService.connect('10.0.2.2', 'marckevin@example.com', '8OKVWFNEsl-0RCU8gVRXaQ');
   } catch (e) {
     print("❌ Erreur CRITIQUE de connexion à XMLForge : $e");
 
@@ -44,19 +44,19 @@ class MboloSpotApp extends StatelessWidget {
 
     return MaterialApp(
       title: 'MboloSpot241',
-      debugShowCheckedModeBanner: false, // Retire le bandeau "DEBUG" en haut à droite
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF6F8F5), // Fond Tropical Chic
-        primaryColor: const Color(0xFF0E5A3E), // Vert Émeraude
+        scaffoldBackgroundColor: const Color(0xFFF6F8F5),
+        primaryColor: const Color(0xFF0E5A3E),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF0E5A3E),
           primary: const Color(0xFF0E5A3E),
-          secondary: const Color(0xFFF4A261), // Or Solaire
+          secondary: const Color(0xFFF4A261),
         ),
-        fontFamily: 'Roboto', // Police standard et propre
+        fontFamily: 'Roboto',
       ),
-      // On passe le contrôleur à notre première vue
+
       home: HomeView(controller: controller), 
     );
   }

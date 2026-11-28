@@ -36,6 +36,10 @@ class _HomeViewState extends State<HomeView> {
     {'nom': 'Salle de sport', 'icon': '🏋️'},
     {'nom': 'Bar', 'icon': '🍹'},
     {'nom': 'Aire de jeu', 'icon': '🎠'},
+    {'nom': 'Pharmacie', 'icon': '💊'},
+    {'nom': 'Librairie', 'icon': '📚'},
+    {'nom': 'Station', 'icon': '⛽'},
+    {'nom': 'Banque', 'icon': '🏧'},
   ];
 
   final _searchController = TextEditingController();
