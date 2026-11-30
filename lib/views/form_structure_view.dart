@@ -29,8 +29,8 @@ class _FormStructureViewState extends State<FormStructureView> {
   String _quartierSelectionne = 'Glass';
   String _categorieSelectionnee = 'Restaurant';
 
-  final List<String> quartiers = ['Glass', 'Louis', 'Sablière', 'Charbonnages', 'Angondjé'];
-  final List<String> categories = ['Restaurant', 'Hôtel', 'Salle de sport', 'Bar', 'Aire de jeu'];
+  final List<String> quartiers = ['Glass', 'Louis', 'Sablière', 'Charbonnages', 'Angondjé', 'Nzeng-Ayong', 'Akanda'];
+  final List<String> categories = ['Restaurant', 'Hôtel', 'Salle de sport', 'Bar', 'Aire de jeu', 'Pharmacie', 'Librairie', 'Station', 'Banque'];
 
   bool _isLoading = false;
 

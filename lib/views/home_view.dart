@@ -37,12 +37,14 @@ class _HomeViewState extends State<HomeView> {
     'Sablière': {'lat': 0.4350, 'lng': 9.3850},
     'Charbonnages': {'lat': 0.4520, 'lng': 9.3750},
     'Angondjé': {'lat': 0.4850, 'lng': 9.4150},
+    'Nzeng-Ayong': {'lat': 0.3950, 'lng': 9.4700},
+    'Akanda': {'lat': 0.5000, 'lng': 9.4300},
   };
 
   // Liste des favoris locaux
   final Set<String> favorisIds = {};
 
-  final List<String> quartiers = ['Tous', 'Glass', 'Louis', 'Sablière', 'Charbonnages', 'Angondjé'];
+  final List<String> quartiers = ['Tous', 'Glass', 'Louis', 'Sablière', 'Charbonnages', 'Angondjé', 'Nzeng-Ayong', 'Akanda'];
   
   final List<Map<String, String>> categories = [
     {'nom': 'Restaurant', 'icon': '🍽️'},
@@ -196,40 +198,52 @@ class _HomeViewState extends State<HomeView> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  GestureDetector(
-                    onTap: _afficherSelecteurDeRole,
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: emeraldGreen,
-                          child: Text(user?.nom[0] ?? 'M', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        ),
-                        const SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: _afficherSelecteurDeRole,
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: emeraldGreen,
+                            child: Text(user?.nom[0] ?? 'M', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(user?.nom ?? 'Invité', style: const TextStyle(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(color: solarGold.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
-                                  child: Text(user?.role ?? 'CLIENT', style: const TextStyle(color: solarGold, fontSize: 10, fontWeight: FontWeight.bold)),
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        user?.nom ?? 'Invité', 
+                                        style: const TextStyle(color: Colors.black87, fontSize: 15, fontWeight: FontWeight.bold),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(color: solarGold.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+                                      child: Text(user?.role ?? 'CLIENT', style: const TextStyle(color: solarGold, fontSize: 10, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ],
                                 ),
+                                const Text('Changer de rôle 🔄', style: TextStyle(color: Colors.grey, fontSize: 11)),
                               ],
                             ),
-                            const Text('Changer de rôle 🔄', style: TextStyle(color: Colors.grey, fontSize: 11)),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       // Bouton GPS "Autour de moi"
                       Container(
-                        margin: const EdgeInsets.only(right: 8),
+                        margin: const EdgeInsets.only(right: 6),
                         decoration: BoxDecoration(
                           color: _currentPosition != null ? solarGold : Colors.white,
                           borderRadius: BorderRadius.circular(16),
