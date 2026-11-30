@@ -12,8 +12,8 @@ void main() async {
   final dbService = XmlForgeService();
   
   try {
-
-    await dbService.connect('192.168.0.6', 'marckevin@example.com', 'yjQFVRbQiQEEhXhDEbLexQS');
+    // USB CÂBLE (ADB Reverse) : On pointe sur localhost 127.0.0.1
+    await dbService.connect('127.0.0.1', 'marckevin@example.com', 'yjQFVRbQiQEEhXhDEbLexQS');
   } catch (e) {
     print("❌ Erreur CRITIQUE de connexion à XMLForge : $e");
 
