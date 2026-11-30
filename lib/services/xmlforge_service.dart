@@ -16,20 +16,21 @@ class XmlForgeService {
   final List<int> _buffer = [];
   Completer<dynamic>? _pendingCompleter;
 
-  /// Connexion et authentification TCP (avec sélection directe de la base de données)
+  /// Connexion et authentification TCP + Sélection de la base via USE
   Future<void> connect(String host, String username, String password) async {
     _socket = await Socket.connect(host, 3307);
     _socket!.listen(_handleData, onDone: disconnect, onError: (_) => disconnect());
 
-    // Envoi des identifiants et sélection directe de MboloSpot241 dans le MSG_AUTH
+    // 1. Authentification TCP
     final authRes = await _sendAndWait(MSG_AUTH, {
       'username': username, 
-      'password': password,
-      'database': 'MboloSpot241'
+      'password': password
     });
     
     if (authRes['status'] == 0 && authRes['session_token'] != null) {
       _sessionToken = authRes['session_token'];
+      // 2. Sélection obligatoire de la base de données via la commande USE
+      await query('USE MboloSpot241;');
     } else {
       throw Exception("Échec de connexion : ${authRes['message']}");
     }
@@ -54,6 +55,8 @@ class XmlForgeService {
 
     return _pendingCompleter!.future;
   }
+
+  fnHandleData(List<int> data) {}
 
   void _handleData(List<int> data) {
     _buffer.addAll(data);
