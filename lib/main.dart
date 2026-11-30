@@ -12,7 +12,8 @@ void main() async {
   final dbService = XmlForgeService();
   
   try {
-    await dbService.connect('127.0.0.1', 'marckevin@example.com', 'PZFiUijxVJlS6IVaprWXA');
+    // WI-FI LOCAL : Utilisation de l'IP du PC (192.168.0.6) et du vrai mot de passe actif XMLForge
+    await dbService.connect('192.168.0.6', 'marckevin@example.com', 'PZFiUijxVJlS6IVaprWXA');
   } catch (e) {
     debugPrint("❌ ERREUR DE CONNEXION XMLFORGE : $e");
   }
