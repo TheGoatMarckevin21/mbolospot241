@@ -1,4 +1,4 @@
-/// Représente un élément du menu ou un média lié à une [Structure].
+
 class MediaMenu {
   final String id;
   final String structureId;
@@ -14,7 +14,7 @@ class MediaMenu {
     required this.photoUrl,
   });
 
-  /// Convertit un dictionnaire de type clé/valeur (JSON) en un objet [MediaMenu].
+
   factory MediaMenu.fromJson(Map<String, dynamic> json) {
     return MediaMenu(
       id: json['id'] as String,

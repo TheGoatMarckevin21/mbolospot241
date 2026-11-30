@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../controllers/mbolospot_controller.dart';
 import '../models/structure.dart';
 import '../models/utilisateur.dart';
@@ -25,7 +26,20 @@ class _HomeViewState extends State<HomeView> {
   double budgetMax = 200000;
   String rechercheTexte = '';
 
-  // Liste des favoris locaux pour l'interactivité
+  // Position GPS et état du chargement GPS
+  Position? _currentPosition;
+  bool _isLoadingGps = false;
+
+  // Coordonnées approximatives des quartiers de Libreville pour le calcul de distance
+  final Map<String, Map<String, double>> quartierCoords = {
+    'Glass': {'lat': 0.3845, 'lng': 9.4412},
+    'Louis': {'lat': 0.3925, 'lng': 9.4531},
+    'Sablière': {'lat': 0.4350, 'lng': 9.3850},
+    'Charbonnages': {'lat': 0.4520, 'lng': 9.3750},
+    'Angondjé': {'lat': 0.4850, 'lng': 9.4150},
+  };
+
+  // Liste des favoris locaux
   final Set<String> favorisIds = {};
 
   final List<String> quartiers = ['Tous', 'Glass', 'Louis', 'Sablière', 'Charbonnages', 'Angondjé'];
@@ -60,7 +74,48 @@ class _HomeViewState extends State<HomeView> {
     setState(() {}); 
   }
 
-  // BottomSheet pour changer de rôle en direct pendant la démo
+  // Activer la géolocalisation réelle via Geolocator
+  Future<void> _trierParGeolocalisation() async {
+    setState(() => _isLoadingGps = true);
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        throw Exception('Le GPS du téléphone est désactivé.');
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          throw Exception('Permissions de localisation refusées.');
+        }
+      }
+
+      Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      setState(() {
+        _currentPosition = position;
+        _isLoadingGps = false;
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('📍 Position GPS active : Lieux triés par proximité !'), backgroundColor: emeraldGreen),
+        );
+      }
+    } catch (e) {
+      setState(() => _isLoadingGps = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('❌ Erreur GPS : $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  // BottomSheet pour changer de rôle en direct
   void _afficherSelecteurDeRole() {
     showModalBottomSheet(
       context: context,
@@ -78,7 +133,7 @@ class _HomeViewState extends State<HomeView> {
               const Text('Choisissez un rôle pour tester les droits d\'accès :', style: TextStyle(color: Colors.grey)),
               const SizedBox(height: 20),
               _buildRoleOption('👑 Super Admin', 'SUPER_ADMIN', 'admin_001', 'Marc (Admin)', 'admin@mbolospot.ga', 'Accès total + Création d\'établissements'),
-              _buildRoleOption('👔 Gestionnaire', 'GESTIONNAIRE', 'gest2', 'Gérant Mayena', 'gerant@mayena.ga', 'Gestion des menus du restaurant Mayena'),
+              _buildRoleOption('👔 Gestionnaire', 'GESTIONNAIRE', 'gest2', 'Gérant Mayena', 'gerant@mayena.ga', 'Gestion des menus du restaurant'),
               _buildRoleOption('👤 Client / Visiteur', 'CLIENT', 'client_101', 'Paul (Client)', 'paul@gmail.com', 'Consultation, avis et favoris'),
             ],
           ),
@@ -92,12 +147,7 @@ class _HomeViewState extends State<HomeView> {
     return GestureDetector(
       onTap: () {
         setState(() {
-          widget.controller.utilisateurConnecte = Utilisateur(
-            id: id,
-            nom: nom,
-            email: email,
-            role: role,
-          );
+          widget.controller.utilisateurConnecte = Utilisateur(id: id, nom: nom, email: email, role: role);
         });
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -140,7 +190,7 @@ class _HomeViewState extends State<HomeView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Interactif avec Switcher de Rôle
+            // Header Interactif
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 10),
               child: Row(
@@ -160,74 +210,76 @@ class _HomeViewState extends State<HomeView> {
                           children: [
                             Row(
                               children: [
-                                Text(
-                                  user?.nom ?? 'Invité',
-                                  style: const TextStyle(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.bold),
-                                ),
+                                Text(user?.nom ?? 'Invité', style: const TextStyle(color: Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
                                 const SizedBox(width: 4),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: solarGold.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    user?.role ?? 'CLIENT',
-                                    style: const TextStyle(color: solarGold, fontSize: 10, fontWeight: FontWeight.bold),
-                                  ),
+                                  decoration: BoxDecoration(color: solarGold.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+                                  child: Text(user?.role ?? 'CLIENT', style: const TextStyle(color: solarGold, fontSize: 10, fontWeight: FontWeight.bold)),
                                 ),
                               ],
                             ),
-                            const Text('Toucher pour changer de rôle 🔄', style: TextStyle(color: Colors.grey, fontSize: 11)),
+                            const Text('Changer de rôle 🔄', style: TextStyle(color: Colors.grey, fontSize: 11)),
                           ],
                         ),
                       ],
                     ),
                   ),
-                  if (user?.role == 'SUPER_ADMIN')
-                    Container(
-                      decoration: BoxDecoration(
-                        color: emeraldGreen,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [BoxShadow(color: emeraldGreen.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))],
+                  Row(
+                    children: [
+                      // Bouton GPS "Autour de moi"
+                      Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                          color: _currentPosition != null ? solarGold : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 4, offset: Offset(0, 2))],
+                        ),
+                        child: IconButton(
+                          icon: _isLoadingGps 
+                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: emeraldGreen, strokeWidth: 2))
+                              : Icon(Icons.near_me, color: _currentPosition != null ? Colors.white : emeraldGreen),
+                          tooltip: "Trier par proximité GPS",
+                          onPressed: _trierParGeolocalisation,
+                        ),
                       ),
-                      child: IconButton(
-                        icon: const Icon(Icons.add, color: Colors.white),
-                        tooltip: "Ajouter un établissement",
-                        onPressed: () async {
-                          final resultat = await Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => FormStructureView(controller: widget.controller)),
-                          );
-                          if (resultat == true) {
-                            _rafraichirRecherche();
-                          }
-                        },
-                      ),
-                    ),
+                      // Bouton Super Admin (+)
+                      if (user?.role == 'SUPER_ADMIN')
+                        Container(
+                          decoration: BoxDecoration(
+                            color: emeraldGreen,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [BoxShadow(color: emeraldGreen.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))],
+                          ),
+                          child: IconButton(
+                            icon: const Icon(Icons.add, color: Colors.white),
+                            tooltip: "Ajouter un établissement",
+                            onPressed: () async {
+                              final resultat = await Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => FormStructureView(controller: widget.controller)),
+                              );
+                              if (resultat == true) _rafraichirRecherche();
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
 
-            // Barre de Recherche instantanée par nom
+            // Barre de Recherche
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 6.0),
               child: TextField(
                 controller: _searchController,
-                onChanged: (val) {
-                  setState(() => rechercheTexte = val.toLowerCase());
-                },
+                onChanged: (val) => setState(() => rechercheTexte = val.toLowerCase()),
                 decoration: InputDecoration(
                   hintText: 'Rechercher un établissement...',
                   prefixIcon: const Icon(Icons.search, color: emeraldGreen),
                   suffixIcon: rechercheTexte.isNotEmpty 
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, color: Colors.grey), 
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => rechercheTexte = '');
-                          },
-                        ) 
+                      ? IconButton(icon: const Icon(Icons.clear, color: Colors.grey), onPressed: () { _searchController.clear(); setState(() => rechercheTexte = ''); }) 
                       : null,
                   filled: true,
                   fillColor: Colors.white,
@@ -237,20 +289,18 @@ class _HomeViewState extends State<HomeView> {
               ),
             ),
 
-            // Filtres Compacts
+            // Filtres (Quartier + Budget)
             _buildFiltresCompact(),
             
             const SizedBox(height: 8),
             
-            // Catégories
+            // Catégories (avec services publics)
             _buildCategories(),
             
             const SizedBox(height: 8),
             
             // Liste des lieux
-            Expanded(
-              child: _buildListeStructures(),
-            ),
+            Expanded(child: _buildListeStructures()),
           ],
         ),
       ),
@@ -265,9 +315,7 @@ class _HomeViewState extends State<HomeView> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(color: emeraldGreen.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4)),
-          ],
+          boxShadow: [BoxShadow(color: emeraldGreen.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4))],
         ),
         child: Row(
           children: [
@@ -383,12 +431,25 @@ class _HomeViewState extends State<HomeView> {
 
         var structures = snapshot.data ?? [];
         
-        // Filtre de recherche texte côté client pour une réactivité instantanée
+        // Filtre texte
         if (rechercheTexte.isNotEmpty) {
           structures = structures.where((s) => 
             s.nom.toLowerCase().contains(rechercheTexte) || 
             s.description.toLowerCase().contains(rechercheTexte)
           ).toList();
+        }
+
+        // Tri par proximité GPS si activé
+        if (_currentPosition != null) {
+          structures.sort((a, b) {
+            final coordA = quartierCoords[a.quartier] ?? {'lat': 0.39, 'lng': 9.45};
+            final coordB = quartierCoords[b.quartier] ?? {'lat': 0.39, 'lng': 9.45};
+            
+            double distA = Geolocator.distanceBetween(_currentPosition!.latitude, _currentPosition!.longitude, coordA['lat']!, coordA['lng']!);
+            double distB = Geolocator.distanceBetween(_currentPosition!.latitude, _currentPosition!.longitude, coordB['lat']!, coordB['lng']!);
+            
+            return distA.compareTo(distB);
+          });
         }
 
         if (structures.isEmpty) {
@@ -423,6 +484,14 @@ class _HomeViewState extends State<HomeView> {
   Widget _buildStructureCard(Structure structure) {
     final estFavori = favorisIds.contains(structure.id);
 
+    // Calcul de la distance si le GPS est actif
+    String? distanceStr;
+    if (_currentPosition != null) {
+      final coord = quartierCoords[structure.quartier] ?? {'lat': 0.39, 'lng': 9.45};
+      final meters = Geolocator.distanceBetween(_currentPosition!.latitude, _currentPosition!.longitude, coord['lat']!, coord['lng']!);
+      distanceStr = '${(meters / 1000).toStringAsFixed(1)} km';
+    }
+
     return GestureDetector(
       onTap: () {
         Navigator.push(context, MaterialPageRoute(
@@ -434,9 +503,7 @@ class _HomeViewState extends State<HomeView> {
         height: 230,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(color: emeraldGreen.withOpacity(0.12), blurRadius: 16, offset: const Offset(0, 8)),
-          ],
+          boxShadow: [BoxShadow(color: emeraldGreen.withOpacity(0.12), blurRadius: 16, offset: const Offset(0, 8))],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
@@ -446,12 +513,7 @@ class _HomeViewState extends State<HomeView> {
               Image.network(
                 structure.photoPrincipale,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey[200],
-                    child: const Center(child: Icon(Icons.broken_image, color: Colors.grey, size: 50)),
-                  );
-                },
+                errorBuilder: (context, error, stackTrace) => Container(color: Colors.grey[200], child: const Center(child: Icon(Icons.broken_image, color: Colors.grey))),
               ),
               Positioned(
                 bottom: 0, left: 0, right: 0,
@@ -466,52 +528,33 @@ class _HomeViewState extends State<HomeView> {
                   ),
                 ),
               ),
-              // Bouton Favori (Coeur interactif)
+              // Bouton Favori
               Positioned(
                 top: 16, left: 16,
                 child: GestureDetector(
                   onTap: () {
                     setState(() {
-                      if (estFavori) {
-                        favorisIds.remove(structure.id);
-                      } else {
-                        favorisIds.add(structure.id);
-                      }
+                      if (estFavori) favorisIds.remove(structure.id); else favorisIds.add(structure.id);
                     });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(estFavori ? 'Retiré de vos favoris' : 'Ajouté à vos favoris ❤️'),
-                        duration: const Duration(seconds: 1),
-                        backgroundColor: emeraldGreen,
-                      ),
-                    );
                   },
                   child: Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.black26,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      estFavori ? Icons.favorite : Icons.favorite_border,
-                      color: estFavori ? Colors.red : Colors.white,
-                      size: 20,
-                    ),
+                    decoration: const BoxDecoration(color: Colors.black26, shape: BoxShape.circle),
+                    child: Icon(estFavori ? Icons.favorite : Icons.favorite_border, color: estFavori ? Colors.red : Colors.white, size: 20),
                   ),
                 ),
               ),
-              // Badge Prix
+              // Badge Prix ou Distance GPS
               Positioned(
                 top: 16, right: 16,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: solarGold, 
+                    color: distanceStr != null ? emeraldGreen : solarGold, 
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))],
                   ),
                   child: Text(
-                    '${structure.prixMoyen.toInt()} FCFA',
+                    distanceStr ?? '${structure.prixMoyen.toInt()} FCFA',
                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
                   ),
                 ),

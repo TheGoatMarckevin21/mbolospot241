@@ -12,8 +12,8 @@ void main() async {
   final dbService = XmlForgeService();
   
   try {
-
-    await dbService.connect('10.0.2.2', 'marckevin@example.com', '8OKVWFNEsl-0RCU8gVRXaQ');
+    // TÉLÉPHONE PHYSIQUE : Adresse IP locale du PC sur le Wi-Fi
+    await dbService.connect('192.168.0.6', 'marckevin@example.com', 'Uq9t6jAtZxz6Jhz0IE3orw');
   } catch (e) {
     print("❌ Erreur CRITIQUE de connexion à XMLForge : $e");
 
