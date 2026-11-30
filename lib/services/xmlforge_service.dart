@@ -2,11 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import '../models/structure.dart';
-import '../models/commentaire.dart';
-import '../models/media_menu.dart';
 
-/// Service TCP pour XMLForge avec système de Sécurité Anti-Crash (Fallback Mode Démo)
+/// Service TCP pour XMLForge avec système de Sécurité Anti-Crash et Filtrage Mock intelligent
 class XmlForgeService {
   static const int MSG_AUTH = 1;
   static const int MSG_QUERY = 2;
@@ -16,12 +13,12 @@ class XmlForgeService {
 
   Socket? _socket;
   String? _sessionToken;
-  bool useMockData = false; // Passe à true automatiquement si le TCP échoue (Pare-feu / Réseau)
+  bool useMockData = false; 
   
   final List<int> _buffer = [];
   Completer<dynamic>? _pendingCompleter;
 
-  // 🌴 Données de secours (Mock) garantissant que l'app fonctionne toujours en démo
+  // 🌴 Données de secours (Mock) enrichies avec des pharmacies, librairies, etc.
   final List<Map<String, dynamic>> _mockStructures = [
     {
       'id': '301', 'nom': 'Radisson Blu Okoumé', 'categorie': 'Hôtel', 'quartier': 'Sablière', 
@@ -53,12 +50,17 @@ class XmlForgeService {
       'prixMoyen': 95000, 'description': 'Hôtel boutique design et chaleureux aux Charbonnages.', 
       'photoPrincipale': 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80', 'gestionnaireId': 'gest_hotel2'
     },
+    {
+      'id': '307', 'nom': 'Librairie Panafricaine', 'categorie': 'Librairie', 'quartier': 'Glass', 
+      'prixMoyen': 6000, 'description': 'Librairie de référence pour les ouvrages scolaires et littéraires.', 
+      'photoPrincipale': 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80', 'gestionnaireId': 'gest_lib2'
+    },
   ];
 
-  /// Connexion TCP avec bascule automatique en mode sécurisé si le réseau bloque
+  /// Connexion TCP avec bascule automatique en mode sécurisé
   Future<void> connect(String host, String username, String password) async {
     try {
-      _socket = await Socket.connect(host, 3307, timeout: const Duration(seconds: 3));
+      _socket = await Socket.connect(host, 3307, timeout: const Duration(seconds: 2));
       _socket!.listen(_handleData, onDone: disconnect, onError: (_) => disconnect());
 
       final authRes = await _sendAndWait(MSG_AUTH, {
@@ -69,41 +71,58 @@ class XmlForgeService {
       
       if (authRes['status'] == 0 && authRes['session_token'] != null) {
         _sessionToken = authRes['session_token'];
-        await query('USE MboloSpot241;');
         print("✅ Connecté au SGBD TCP réel !");
         return;
       }
     } catch (e) {
-      print("⚠️ Réseau TCP injoignable ($e). Bascule automatique en Mode Sécurisé (Garanti sans crash).");
+      print("⚠️ Réseau TCP injoignable ($e). Utilisation du Mode Sécurisé (Mock intelligent).");
     }
     
-    // Si le TCP échoue (pare-feu, Wi-Fi différent), on active le mode secours transparent
     useMockData = true;
     _sessionToken = 'mock_token_safe';
   }
 
-  /// Exécution d'une requête SQL (avec support du mode secours)
+  /// Exécution d'une requête SQL avec support du filtrage en mode secours
   Future<dynamic> query(String sql) async {
     if (useMockData || _sessionToken == 'mock_token_safe') {
-      await Future.delayed(const Duration(milliseconds: 200)); // Simulation vitesse
+      await Future.delayed(const Duration(milliseconds: 150));
       
-      // Si c'est une requête SELECT sur les structures
       if (sql.toUpperCase().contains('SELECT') && sql.toUpperCase().contains('STRUCTURES')) {
-        return {'result': {'rows': _mockStructures}};
+        List<Map<String, dynamic>> results = List.from(_mockStructures);
+        
+        // Filtrage intelligent par catégorie si demandé dans la requête SQL
+        final categoriesPossibles = ['Restaurant', 'Hôtel', 'Salle de sport', 'Bar', 'Aire de jeu', 'Pharmacie', 'Librairie', 'Station', 'Banque'];
+        for (var cat in categoriesPossibles) {
+          if (sql.contains("categorie = '$cat'")) {
+            results = results.where((s) => s['categorie'] == cat).toList();
+          }
+        }
+
+        // Filtrage intelligent par quartier si demandé dans la requête SQL
+        final quartiersPossibles = ['Glass', 'Louis', 'Sablière', 'Charbonnages', 'Angondjé', 'Nzeng-Ayong', 'Akanda'];
+        for (var q in quartiersPossibles) {
+          if (sql.contains("quartier = '$q'")) {
+            results = results.where((s) => s['quartier'] == q).toList();
+          }
+        }
+
+        return {'result': {'rows': results}};
       }
-      // Si c'est une requête de commentaires
+
+      // Commentaires mock
       if (sql.toUpperCase().contains('COMMENTAIRE')) {
         return {'result': {'rows': [
           {'id': 'c1', 'structureId': '301', 'clientNom': 'Marc Kevin', 'note': 5, 'message': 'Superbe application gabonaise !'}
         ]}};
       }
-      // Si c'est un menu
+
+      // Menus mock
       if (sql.toUpperCase().contains('MEDIAMENU')) {
         return {'result': {'rows': [
           {'id': 'm1', 'structureId': '302', 'titre': 'Gambas braisées', 'prix': 15000, 'photoUrl': 'https://images.unsplash.com/photo-1533777857889-4be7c70b33f7?auto=format&fit=crop&w=500&q=80'}
         ]}};
       }
-      // Pour les INSERT / DELETE en mode secours
+
       return {'result': {'success': true}};
     }
 
