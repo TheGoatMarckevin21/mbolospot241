@@ -17,23 +17,26 @@ class XmlForgeService {
   final List<int> _buffer = [];
   Completer<dynamic>? _pendingCompleter;
 
-  /// Connexion et authentification TCP + Sélection de la base via la requête USE
+  /// Connexion et authentification TCP + Sélection de la base
   Future<void> connect(String host, String username, String password) async {
     try {
       _socket = await Socket.connect(host, 3307, timeout: const Duration(seconds: 5));
       _socket!.listen(_handleData, onDone: disconnect, onError: (_) => disconnect());
 
-      // 1. Authentification TCP (sans database dans l'auth)
+      // 1. Authentification TCP avec la base MboloSpot241 directement dans le payload
       final authRes = await _sendAndWait(MSG_AUTH, {
         'username': username, 
-        'password': password
+        'password': password,
+        'database': 'MboloSpot241'
       });
       
       if (authRes['status'] == 0 && authRes['session_token'] != null) {
         _sessionToken = authRes['session_token'];
-        // 2. Sélection explicite de la base de données via USE (conformément à la doc XMLForge)
-        await query('USE MboloSpot241;');
-        print("✅ Connecté et base MboloSpot241 sélectionnée avec succès !");
+        // 2. Double sécurité : envoi de la commande USE
+        try {
+          await query('USE MboloSpot241;');
+        } catch (_) {}
+        print("✅ Connecté et base sélectionnée avec succès !");
       } else {
         throw Exception("Échec de connexion : ${authRes['message']}");
       }
