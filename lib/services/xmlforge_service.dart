@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Service TCP pour dialoguer avec XMLForge (Port 3307)
+
 class XmlForgeService {
   static const int MSG_AUTH = 1;
   static const int MSG_QUERY = 2;
@@ -17,7 +17,7 @@ class XmlForgeService {
   final List<int> _buffer = [];
   Completer<dynamic>? _pendingCompleter;
 
-  /// Connexion et authentification TCP + Sélection de la base
+
   Future<void> connect(String host, String username, String password) async {
     try {
       _socket = await Socket.connect(host, 3307, timeout: const Duration(seconds: 5));

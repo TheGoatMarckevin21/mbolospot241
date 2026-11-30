@@ -12,11 +12,9 @@ void main() async {
   final dbService = XmlForgeService();
   
   try {
-
-    await dbService.connect('127.0.0.1', 'marckevin@example.com', 'rxxjrhybbePlZ6wFkfvWTw');
+    await dbService.connect('127.0.0.1', 'marckevin@example.com', 'PZFiUijxVJlS6IVaprWXA');
   } catch (e) {
-    print("❌ Erreur CRITIQUE de connexion à XMLForge : $e");
-
+    debugPrint("❌ ERREUR DE CONNEXION XMLFORGE : $e");
   }
 
 
