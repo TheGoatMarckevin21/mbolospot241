@@ -5,12 +5,7 @@ import 'dart:typed_data';
 
 /// Service TCP pour dialoguer avec XMLForge (Port 3307)
 class XmlForgeService {
-
-
   static const int MSG_AUTH = 1;
-
-
-
   static const int MSG_QUERY = 2;
   static const int MSG_RESPONSE = 3;
   static const int MSG_ERROR = 4;
@@ -21,45 +16,45 @@ class XmlForgeService {
   final List<int> _buffer = [];
   Completer<dynamic>? _pendingCompleter;
 
-  /// Étape 1 : Connexion et Authentification TCP
+  /// Connexion et authentification TCP (avec sélection directe de la base de données)
   Future<void> connect(String host, String username, String password) async {
     _socket = await Socket.connect(host, 3307);
     _socket!.listen(_handleData, onDone: disconnect, onError: (_) => disconnect());
 
-    // Envoi des identifiants au format binaire
-    final authRes = await _sendAndWait(MSG_AUTH, {'username': username, 'password': password});
+    // Envoi des identifiants et sélection directe de MboloSpot241 dans le MSG_AUTH
+    final authRes = await _sendAndWait(MSG_AUTH, {
+      'username': username, 
+      'password': password,
+      'database': 'MboloSpot241'
+    });
     
     if (authRes['status'] == 0 && authRes['session_token'] != null) {
       _sessionToken = authRes['session_token'];
-      // Sélection de la base de données
-      await query('USE MboloSpot241;');
     } else {
       throw Exception("Échec de connexion : ${authRes['message']}");
     }
   }
 
-  /// Étape 2 : Envoi d'une requête SQL
+  /// Envoi d'une requête SQL
   Future<dynamic> query(String sql) async {
     if (_sessionToken == null) throw Exception("Non authentifié.");
     return _sendAndWait(MSG_QUERY, {'session_token': _sessionToken, 'query': sql});
   }
 
-  /// Construction de la trame binaire [1 octet type][4 octets taille big-endian][contenu JSON]
   Future<dynamic> _sendAndWait(int type, Map<String, dynamic> payload) {
     _pendingCompleter = Completer<dynamic>();
     
-    final bodyBytes = utf8.encode(jsonEncode(payload));
+    final body = utf8.encode(jsonEncode(payload));
     final header = ByteData(5);
     header.setUint8(0, type);
-    header.setUint32(1, bodyBytes.length, Endian.big);
+    header.setUint32(1, body.length, Endian.big);
 
     _socket!.add(header.buffer.asUint8List());
-    _socket!.add(bodyBytes);
+    _socket!.add(body);
 
     return _pendingCompleter!.future;
   }
 
-  /// Lecture et réassemblage des paquets TCP entrants
   void _handleData(List<int> data) {
     _buffer.addAll(data);
     while (_buffer.length >= 5) {

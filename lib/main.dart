@@ -12,8 +12,8 @@ void main() async {
   final dbService = XmlForgeService();
   
   try {
-    // TÉLÉPHONE PHYSIQUE : Adresse IP locale du PC sur le Wi-Fi
-    await dbService.connect('192.168.0.6', 'marckevin@example.com', 'Uq9t6jAtZxz6Jhz0IE3orw');
+
+    await dbService.connect('192.168.0.6', 'marckevin@example.com', '-j6StY4yCPAvSybWk4XHDQ');
   } catch (e) {
     print("❌ Erreur CRITIQUE de connexion à XMLForge : $e");
 
@@ -30,7 +30,6 @@ void main() async {
     role: 'SUPER_ADMIN',
   );
 
-  // 4. Lancement de l'interface
   runApp(MboloSpotApp(controller: controller));
 }
 
