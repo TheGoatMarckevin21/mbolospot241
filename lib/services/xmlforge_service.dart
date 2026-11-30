@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Service TCP strict pour dialoguer avec XMLForge (Port 3307)
+/// Service TCP pour dialoguer avec XMLForge (Port 3307)
 class XmlForgeService {
   static const int MSG_AUTH = 1;
   static const int MSG_QUERY = 2;
@@ -17,28 +17,28 @@ class XmlForgeService {
   final List<int> _buffer = [];
   Completer<dynamic>? _pendingCompleter;
 
-  /// Connexion et authentification TCP stricte au SGBD XMLForge
+  /// Connexion et authentification TCP + Sélection de la base via la requête USE
   Future<void> connect(String host, String username, String password) async {
     try {
-      // Connexion socket sur le port 3307
       _socket = await Socket.connect(host, 3307, timeout: const Duration(seconds: 5));
       _socket!.listen(_handleData, onDone: disconnect, onError: (_) => disconnect());
 
-      // Authentification et sélection directe de la base de données
+      // 1. Authentification TCP (sans database dans l'auth)
       final authRes = await _sendAndWait(MSG_AUTH, {
         'username': username, 
-        'password': password,
-        'database': 'MboloSpot241'
+        'password': password
       });
       
       if (authRes['status'] == 0 && authRes['session_token'] != null) {
         _sessionToken = authRes['session_token'];
-        print("✅ Connecté au SGBD TCP réel (XMLForge) !");
+        // 2. Sélection explicite de la base de données via USE (conformément à la doc XMLForge)
+        await query('USE MboloSpot241;');
+        print("✅ Connecté et base MboloSpot241 sélectionnée avec succès !");
       } else {
         throw Exception("Échec de connexion : ${authRes['message']}");
       }
     } catch (e) {
-      throw Exception("Erreur TCP (Vérifie ton IP et ton pare-feu Windows) : $e");
+      throw Exception("Erreur TCP / Auth : $e");
     }
   }
 

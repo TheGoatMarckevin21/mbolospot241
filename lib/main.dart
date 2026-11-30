@@ -13,7 +13,7 @@ void main() async {
   
   try {
 
-    await dbService.connect('192.168.0.6', 'marckevin@example.com', 'KPzI8i3g0m11KGnkxxGduA');
+    await dbService.connect('192.168.0.6', 'marckevin@example.com', 'yjQFVRbQiQEEhXhDEbLexQS');
   } catch (e) {
     print("❌ Erreur CRITIQUE de connexion à XMLForge : $e");
 
